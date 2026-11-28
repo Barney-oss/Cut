@@ -28,7 +28,18 @@ h1{font-size:34px;line-height:1.05;margin:0 0 4px;font-weight:900;text-wrap:bala
 h2{font-size:20px;margin:0 0 12px;font-weight:800}
 .sub{color:var(--soft);margin:0 0 22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:18px}
-.today{background:var(--g);color:#fff;border:0}
+.today{background:var(--g);color:#fff;border:0;transition:filter .4s}
+.today.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+.today.shake{animation:shake .45s;filter:grayscale(.7) brightness(.85)}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;z-index:50;max-width:min(92vw,420px);width:max-content;padding:14px 20px;border-radius:18px;font-weight:800;font-size:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.22);transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.good{background:#ffffff;color:#164f2a;border:3px solid #47b56e}
+.toast.bad{background:#14251a;color:#e7f2ea}
+.toast small{display:block;font-weight:700;font-size:13px;opacity:.8;margin-top:2px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+@media (prefers-reduced-motion:reduce){.today.pop,.today.shake{animation:none}}
 .today .sub{color:#d6efdd;margin-bottom:14px}
 .dayhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .dayhead h2{margin:0;font-size:34px;line-height:1.05;font-weight:900}
@@ -181,6 +192,8 @@ details+details{border-top:1px solid var(--line);margin-top:8px}
 </section>
 </div>
 
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="state">{"items":["Oreos","Date bars","Chiko","Flavoured yogurt","Ambasha","Erteb","Sambusa","Banana cake"],"rules":["No more than one banana a day","Only half enjera for lunch","No food after 21:00"],"start":{"w":65,"d":"2026-11-28"},"weights":{"2026-11-28":65},"days":{}}</script>
 <script>
 {
@@ -291,9 +304,43 @@ function setStatus(r){const n=r?bad(r):0;const el=$('dstatus');
   el.style.background=r&&n?'var(--o)':'';el.style.color=r&&n?'var(--oi)':''}
 function day(){const r=S.days[sel]||(S.days[sel]={slips:[],note:''});r.broken=r.broken||[];return r}
 
-$('cleanBtn').onclick=()=>{const r=day();r.slips=[];r.broken=[];render();save()};
-$('rchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const it=S.rules[b.dataset.i];const r=day();
-  r.broken=r.broken.includes(it)?r.broken.filter(s=>s!==it):[...r.broken,it];render();save()};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+let tt=null;
+function toast(kind,msg,sub){const t=$('toast');t.className='toast '+kind;t.textContent=msg;
+  if(sub){const sm=document.createElement('small');sm.textContent=sub;t.appendChild(sm)}
+  requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+function flash(cls){const c=document.querySelector('.today');c.classList.remove('pop','shake');void c.offsetWidth;c.classList.add(cls);setTimeout(()=>c.classList.remove(cls),cls==='shake'?900:600)}
+function confetti(from){
+  if(calm)return;const cv=$('confetti'),x=cv.getContext('2d'),dpr=devicePixelRatio||1;
+  cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;x.scale(dpr,dpr);
+  const r=from.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;
+  const cols=['#1f6b3a','#47b56e','#8fcfa3','#d4efdc','#ffffff','#164f2a'];
+  const P=Array.from({length:140},()=>{const a=-Math.PI/2+(Math.random()-.5)*2.2,v=6+Math.random()*9;
+    return{x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:5+Math.random()*7,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.random()*cols.length|0],round:Math.random()<.35}});
+  const t0=performance.now();
+  (function f(t){const k=t-t0;x.clearRect(0,0,innerWidth,innerHeight);
+    for(const p of P){p.vy+=.32;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      x.save();x.globalAlpha=Math.max(0,1-k/1900);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;
+      if(p.round){x.beginPath();x.arc(0,0,p.w/2.4,0,7);x.fill()}else x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+    if(k<1900)requestAnimationFrame(f);else x.clearRect(0,0,innerWidth,innerHeight)})(t0)}
+const pick=a=>a[Math.random()*a.length|0];
+function celebrate(){
+  const st=+$('streak').textContent,best=+$('best').textContent;
+  confetti($('cleanBtn'));flash('pop');buzz([25,40,25,40,70]);
+  if(sel!==TODAY){toast('good','Clean day logged',pick(['Nice catch-up.','Sticker added.']));return}
+  const head=st>1&&st>=best&&best>2?'New best streak!':pick(['Clean day!','Sticker earned!','Yes! Clean day!','Proud of you!']);
+  const sub=st>1?`That's ${st} days in a row. Keep going.`:pick(['Day one of a new streak.','One clean day. Do it again tomorrow.']);
+  toast('good',head,sub)}
+function discourage(prevBad,prevStreak,what){
+  flash('shake');buzz(prevBad?[120]:[220,80,220]);
+  if(prevBad){toast('bad',pick(['Another one?','Stacking slips now…','That makes '+(prevBad+1)+' today.']),'Stop here. Tomorrow is still clean.');return}
+  if(sel===TODAY&&prevStreak>0)toast('bad',`Ouch. Your ${prevStreak}-day streak is gone.`,what+' broke it.');
+  else toast('bad',pick(['Slip logged.','That one counts.','Not today, huh.']),what+'. Was it worth it?')}
+$('cleanBtn').onclick=()=>{const was=S.days[sel];const wasClean=was&&!bad(was);const r=day();r.slips=[];r.broken=[];render();save();if(!wasClean)celebrate()};
+$('rchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const it=S.rules[b.dataset.i];
+  const pb=S.days[sel]?bad(S.days[sel]):0,ps=+$('streak').textContent;const r=day();const on=!r.broken.includes(it);
+  r.broken=on?[...r.broken,it]:r.broken.filter(s=>s!==it);render();save();if(on)discourage(pb,ps,'Breaking “'+it+'”')};
 const num=v=>{const n=parseFloat(v);return n>0&&n<400?Math.round(n*10)/10:null};
 $('wd').value=TODAY;$('wd').max=TODAY;
 const wfill=()=>{const v=S.weights[$('wd').value];$('wIn').value=v??'';$('wmsg').innerHTML=v?`Saved for this date. <button type="button" class="wdel" id="wDel">Remove</button>`:''};
@@ -308,8 +355,9 @@ $('sw').onchange=()=>{const n=num($('sw').value);if(n){S.start.w=n;if(!S.start.d
 $('sd').onchange=()=>{if($('sd').value)S.start.d=$('sd').value;else delete S.start.d;render();save()};
 $('rules').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;S.rules.splice(+b.dataset.del,1);render();save()};
 $('addRule').onsubmit=e=>{e.preventDefault();const v=$('newRule').value.trim();if(v&&!S.rules.includes(v)){S.rules.push(v);$('newRule').value='';render();save()}};
-$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const it=S.items[b.dataset.i];const r=day();
-  r.slips=r.slips.includes(it)?r.slips.filter(s=>s!==it):[...r.slips,it];render();save()};
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const it=S.items[b.dataset.i];
+  const pb=S.days[sel]?bad(S.days[sel]):0,ps=+$('streak').textContent;const r=day();const on=!r.slips.includes(it);
+  r.slips=on?[...r.slips,it]:r.slips.filter(s=>s!==it);render();save();if(on)discourage(pb,ps,it)};
 $('note').oninput=()=>{day().note=$('note').value;setStatus(S.days[sel]);save()};
 $('note').onblur=render;
 $('clearBtn').onclick=()=>{delete S.days[sel];render();save()};
