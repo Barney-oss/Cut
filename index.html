@@ -65,8 +65,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .wic{width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}
 .wtx{display:flex;flex-direction:column;flex:1;font-size:13px;font-weight:700;color:#3d6b4c}.wtx b{font-weight:800}
 .wnum{font-size:28px;line-height:1;font-weight:900;white-space:nowrap}.wnum small{font-size:15px;font-weight:800}
-.nl{display:block;font-size:13px;font-weight:700;color:#bfe3c9;margin-top:12px}
-.today textarea{margin-top:6px;border-radius:12px}
+.notebtn{display:block;width:100%;text-align:left;margin-top:12px;background:rgba(255,255,255,.92);color:#14251a;border-radius:14px;padding:10px 14px;min-height:64px}
+.nh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#3d6b4c;margin-bottom:2px}
+.np{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:600;white-space:pre-line}
+.np.empty{color:#6b7d71;font-weight:600}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(10,25,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheetbox{width:100%;max-width:620px;height:min(88dvh,760px);background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.6}}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.shh h3{margin:0;font-size:26px;font-weight:900}.shh .ddate{color:var(--soft)}
+.done{background:var(--g);color:#fff;font-weight:900;padding:0 22px}
+#note{flex:1;width:100%;margin:0;resize:none;font:17px/1.55 Nunito,sans-serif;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);color:var(--ink)}
+.shf{margin:0;font-size:13px;color:var(--soft);text-align:right;min-height:1em}
 textarea{width:100%;font:16px/1.4 Nunito,sans-serif;border:0;border-radius:14px;padding:10px 12px;margin-top:14px;resize:vertical;min-height:48px;background:rgba(255,255,255,.95);color:#14251a}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 .ghost{background:transparent;color:#d6efdd;font-weight:700;font-size:14px;padding:0 4px;text-decoration:underline}
@@ -135,8 +146,7 @@ details+details{border-top:1px solid var(--line);margin-top:8px}
   <div class="grp"><div class="gh"><h3>Foods I had</h3><span id="fcount"></span></div><div class="chips" id="chips"></div></div>
   <div class="grp" id="rulesWrap"><div class="gh"><h3>Rules I broke</h3><span id="rcount"></span></div><div class="chips rows" id="rchips"></div></div>
   <div class="wtile" id="wShow" hidden><span class="wic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f6b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"></rect><path d="M8.5 10a4.5 4.5 0 0 1 7 0"></path><path d="M12 10l1.5-2"></path></svg></span><span class="wtx"><b id="wLbl">Today's weigh-in</b><span id="wSub"></span></span><span class="wnum" id="wNum"></span></div>
-  <label class="nl" for="note">Note</label>
-  <textarea id="note" placeholder="Cravings, what helped..."></textarea>
+  <button class="notebtn" id="noteBtn" type="button"><span class="nh"><span>Note</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></span><span class="np" id="notePrev"></span></button>
   <div class="row"><button class="ghost" id="clearBtn">Clear this day</button><span class="saved" id="saved"></span></div>
 </section>
 
@@ -188,10 +198,17 @@ details+details{border-top:1px solid var(--line);margin-top:8px}
     <div class="brow"><button class="bbtn" id="exportBtn" type="button">Save backup</button><label class="bbtn alt" for="importIn">Restore backup</label><input id="importIn" type="file" accept="application/json,.json" hidden></div>
     <p class="note" id="bmsg" aria-live="polite"></p>
   </details>
-  <p class="note" style="text-align:right;opacity:.7">Version 4</p>
+  <p class="note" style="text-align:right;opacity:.7">Version 5</p>
 </section>
 </div>
 
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="shh"><div><span class="ddate" id="sheetDate"></span><h3 id="sheetTitle">Note</h3></div><button class="done" id="sheetDone" type="button">Done</button></div>
+    <textarea id="note" placeholder="Cravings, what helped, how the day went..."></textarea>
+    <p class="shf"><span id="noteSaved"></span></p>
+  </div>
+</div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="state">{"items":["Oreos","Date bars","Chiko","Flavoured yogurt","Ambasha","Erteb","Sambusa","Banana cake"],"rules":["No more than one banana a day","Only half enjera for lunch","No food after 21:00"],"start":{"w":65,"d":"2026-11-28"},"weights":{"2026-11-28":65},"days":{}}</script>
@@ -223,7 +240,7 @@ function render(){
   if(wv){$('wLbl').textContent=sel===TODAY?"Today's weigh-in":'Weigh-in';$('wSub').textContent=S.start.w?`Start ${S.start.w} kg`:'';$('wNum').innerHTML=esc(wv)+' <small>kg</small>'}
   $('cleanBtn').textContent=sel===TODAY?'All clean today':'All clean this day';
   $('chips').innerHTML=S.items.map((it,i)=>`<button class="chip${r&&r.slips.includes(it)?' on':''}" data-i="${i}" aria-pressed="${!!(r&&r.slips.includes(it))}">${esc(it)}</button>`).join('');
-  if(document.activeElement!==$('note'))$('note').value=r?r.note||'':'';
+  const nt=r&&r.note?r.note.trim():'';$('notePrev').textContent=nt||'Tap to write about this day';$('notePrev').classList.toggle('empty',!nt);
   // month grid
   const y=view.getFullYear(),m=view.getMonth();
   $('mtitle').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
@@ -358,8 +375,19 @@ $('addRule').onsubmit=e=>{e.preventDefault();const v=$('newRule').value.trim();i
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const it=S.items[b.dataset.i];
   const pb=S.days[sel]?bad(S.days[sel]):0,ps=+$('streak').textContent;const r=day();const on=!r.slips.includes(it);
   r.slips=on?[...r.slips,it]:r.slips.filter(s=>s!==it);render();save();if(on)discourage(pb,ps,it)};
-$('note').oninput=()=>{day().note=$('note').value;setStatus(S.days[sel]);save()};
-$('note').onblur=render;
+$('note').oninput=()=>{day().note=$('note').value;$('noteSaved').textContent='Saving…';save();clearTimeout(nst);nst=setTimeout(()=>$('noteSaved').textContent='Saved ✓',600)};
+let nst=null,sheetOpen=false;
+function openNote(){const r=S.days[sel];$('note').value=r?r.note||'':'';$('noteSaved').textContent='';
+  $('sheetDate').textContent=$('ddate').textContent;$('sheetTitle').textContent=sel===TODAY?"Today's note":'Note';
+  $('sheet').hidden=false;sheetOpen=true;document.body.style.overflow='hidden';try{history.pushState({note:1},'')}catch(e){}
+  setTimeout(()=>{const t=$('note');t.focus();t.setSelectionRange(t.value.length,t.value.length)},60)}
+function closeNote(fromPop){if(!sheetOpen)return;sheetOpen=false;$('sheet').hidden=true;document.body.style.overflow='';
+  render();if(!fromPop){try{history.back()}catch(e){}}}
+$('noteBtn').onclick=openNote;
+$('sheetDone').onclick=()=>closeNote(false);
+$('sheet').onclick=e=>{if(e.target===$('sheet'))closeNote(false)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen)closeNote(false)});
+window.addEventListener('popstate',()=>closeNote(true));
 $('clearBtn').onclick=()=>{delete S.days[sel];render();save()};
 $('grid').onclick=e=>{const b=e.target.closest('.d');if(!b||b.disabled)return;sel=b.dataset.k;render();$('dtitle').scrollIntoView({behavior:'smooth',block:'center'})};
 $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};

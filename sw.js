@@ -1,5 +1,5 @@
 // Keeps the tracker working offline. Bump VERSION when you change any file.
-const VERSION = 'cutlist-v4';
+const VERSION = 'cutlist-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
