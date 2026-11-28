@@ -188,7 +188,7 @@ details+details{border-top:1px solid var(--line);margin-top:8px}
     <div class="brow"><button class="bbtn" id="exportBtn" type="button">Save backup</button><label class="bbtn alt" for="importIn">Restore backup</label><input id="importIn" type="file" accept="application/json,.json" hidden></div>
     <p class="note" id="bmsg" aria-live="polite"></p>
   </details>
-  <p class="note" style="text-align:right;opacity:.7">Version 3</p>
+  <p class="note" style="text-align:right;opacity:.7">Version 4</p>
 </section>
 </div>
 
@@ -337,7 +337,7 @@ function discourage(prevBad,prevStreak,what){
   if(prevBad){toast('bad',pick(['Another one?','Stacking slips now…','That makes '+(prevBad+1)+' today.']),'Stop here. Tomorrow is still clean.');return}
   if(sel===TODAY&&prevStreak>0)toast('bad',`Ouch. Your ${prevStreak}-day streak is gone.`,what+' broke it.');
   else toast('bad',pick(['Slip logged.','That one counts.','Not today, huh.']),what+'. Was it worth it?')}
-$('cleanBtn').onclick=()=>{const was=S.days[sel];const wasClean=was&&!bad(was);const r=day();r.slips=[];r.broken=[];render();save();if(!wasClean)celebrate()};
+$('cleanBtn').onclick=()=>{const r=day();r.slips=[];r.broken=[];render();save();celebrate()};
 $('rchips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const it=S.rules[b.dataset.i];
   const pb=S.days[sel]?bad(S.days[sel]):0,ps=+$('streak').textContent;const r=day();const on=!r.broken.includes(it);
   r.broken=on?[...r.broken,it]:r.broken.filter(s=>s!==it);render();save();if(on)discourage(pb,ps,'Breaking “'+it+'”')};
